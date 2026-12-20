@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SMB Music Distribution Dashboard | Saucy Music Blog</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Chart.js for interactive analytics -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            smb: {
+              bg: '#0a0a0a',
+              card: '#141414',
+              cardHover: '#1a1a1a',
+              border: '#262626',
+              red: '#e50914',
+              redDark: '#b20710',
+              muted: '#a3a3a3',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #0a0a0a;
+      color: #ffffff;
+      font-family: 'Inter', sans-serif;
+    }
+    /* Custom scrollbar for dark theme */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0a0a0a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #262626;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #e50914;
+    }
+    /* Subtle glow for infinity emblem */
+    .infinity-glow {
+      filter: drop-shadow(0 0 8px rgba(229, 9, 20, 0.55));
+    }
+    .tab-btn.active {
+      background-color: rgba(229, 9, 20, 0.14);
+      color: #ffffff;
+      border-left: 3px solid #e50914;
+    }
+    @media (max-width: 1023px) {
+      .tab-btn.active {
+        border-left: none;
+        border-bottom: 2px solid #e50914;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-[#0a0a0a] text-white antialiased">
+
+  <!-- Main App Shell -->
+  <div class="flex flex-1 min-h-0 flex-col lg:flex-row">
+
+    <!-- Sidebar Navigation (Desktop) / Top Nav (Mobile) -->
+    <aside class="w-full lg:w-64 bg-[#111111] border-b lg:border-b-0 lg:border-r border-[#262626] flex flex-col justify-between shrink-0">
+      <div>
+        <!-- Brand Header with Infinity Emblem -->
+        <div class="px-5 py-5 flex items-center justify-between lg:justify-start gap-3 border-b border-[#262626]">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-[#1a0507] border border-[#e50914]/40 flex items-center justify-center infinity-glow">
+              <svg viewBox="0 0 64 32" class="w-7 h-4 text-[#e50914]" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 8c-6.6 0-12 3.6-12 8s5.4 8 12 8c8 0 14-16 28-16 6.6 0 12 3.6 12 8s-5.4 8-12 8c-8 0-14-16-28-16z"/>
+              </svg>
+            </div>
+            <div>
+              <h1 class="font-extrabold text-base tracking-tight leading-none text-white">SMB <span class="text-[#e50914]">DISTRO</span></h1>
+              <p class="text-[11px] text-neutral-400 mt-1 font-medium tracking-wide">Saucy Music Blog • TuneSauce</p>
+            </div>
+          </div>
+          <!-- Mobile New Release Shortcut -->
+          <button onclick="openReleaseModal()" class="lg:hidden bg-[#e50914] hover:bg-[#b20710] text-white text-xs font-semibold px-3 py-2 rounded-lg transition">
+            + Release
+          </button>
+        </div>
+
+        <!-- Navigation Links -->
+        <nav class="flex lg:flex-col overflow-x-auto lg:overflow-x-visible p-2 lg:p-3 gap-1" id="sidebarNav">
+          <button data-tab="overview" class="tab-btn active flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-neutral-400 hover:text-white hover:bg-[#1a1a1a] transition whitespace-nowrap">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+            Overview & Analytics
+          </button>
+          <button data-tab="catalog" class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-neutral-400 hover:text-white hover:bg-[#1a1a1a] transition whitespace-nowrap">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"/></svg>
+            Catalog & Releases
+          </button>
+          <button data-tab="royalties" class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-neutral-400 hover:text-white hover:bg-[#1a1a1a] transition whitespace-nowrap">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            Royalty Splits & Payouts
+          </button>
+          <button data-tab="delivery" class="tab-btn flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-neutral-400 hover:text-white hover:bg-[#1a1a1a] transition whitespace-nowrap">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M12 5l7 7-7 7"/></svg>
+            Store Delivery & Promo
+          </button>
+        </nav>
+      </div>
+
+      <!-- Label Hub Card in Sidebar -->
+      <div class="hidden lg:block p-4 border-t border-[#262626]">
+        <div class="bg-[#141414] border border-[#262626] rounded-xl p-4">
+          <div class="flex items-center gap-2 mb-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span class="text-xs font-semibold text-white">DSP Pipelines Active</span>
+          </div>
+          <p class="text-xs text-neutral-400 leading-relaxed mb-3">Connected to RouteNote, Freecords, LANDR & Amuse delivery feeds.</p>
+          <button onclick="openReleaseModal()" class="w-full bg-[#e50914] hover:bg-[#b20710] text-white text-xs font-semibold py-2.5 rounded-lg transition shadow-lg shadow-[#e50914]/20">
+            + New Release Submission
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+      <!-- Top Header Bar -->
+      <header class="sticky top-0 z-20 bg-[#0a0a0a]/90 backdrop-blur-md border-b border-[#262626] px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 id="pageTitle" class="text-xl sm:text-2xl font-bold tracking-tight text-white">Label Overview & Analytics</h2>
+          <p class="text-xs sm:text-sm text-neutral-400 mt-0.5">Real-time streaming telemetry & catalog management for Saucy Music Blog.</p>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <!-- Currency Toggle (ZAR / USD) -->
+          <div class="flex items-center bg-[#141414] border border-[#262626] rounded-xl p-1" role="group" aria-label="Currency Toggle">
+            <button id="btnZAR" onclick="setCurrency('ZAR')" class="px-3 py-1.5 text-xs font-bold rounded-lg bg-[#e50914] text-white transition">ZAR (R)</button>
+            <button id="btnUSD" onclick="setCurrency('USD')" class="px-3 py-1.5 text-xs font-bold rounded-lg text-neutral-400 hover:text-white transition">USD ($)</button>
+          </div>
+          <button onclick="openReleaseModal()" class="hidden sm:inline-flex items-center gap-2 bg-white text-black hover:bg-neutral-200 text-xs font-bold px-4 py-2.5 rounded-xl transition">
+            <span>+ Submit Release</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Scrollable Workspace -->
+      <main class="flex-1 p-4 sm:p-6 lg:p-8 space-y-6">
+
+        <!-- 1. TOP KPI OVERVIEW ROW (Always Visible) -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <!-- Total Streams -->
+          <div class="bg-[#141414] border border-[#262626] hover:border-[#e50914]/50 rounded-2xl p-5 transition">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-neutral-400">Total Streams</span>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400">+24.8%</span>
+            </div>
+            <div id="kpiStreams" class="text-2xl sm:text-3xl font-extrabold text-white mt-3 tracking-tight">4,892,410</div>
+            <p class="text-xs text-neutral-500 mt-2">Across Spotify, Apple, TikTok, YT & Boomplay</p>
+          </div>
+
+          <!-- Total Estimated Royalties -->
+          <div class="bg-[#141414] border border-[#262626] hover:border-[#e50914]/50 rounded-2xl p-5 transition">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-neutral-400">Est. Royalties</span>
+              <span id="kpiCurrencyBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#e50914]/15 text-[#e50914]">ZAR</span>
+            </div>
+            <div id="kpiRoyalties" class="text-2xl sm:text-3xl font-extrabold text-white mt-3 tracking-tight">R 248,650.00</div>
+            <p class="text-xs text-neutral-500 mt-2">Net after distributor share • <span class="text-emerald-400">+18.2% MoM</span></p>
+          </div>
+
+          <!-- Active Releases -->
+          <div class="bg-[#141414] border border-[#262626] hover:border-[#e50914]/50 rounded-2xl p-5 transition">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-neutral-400">Active Releases</span>
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+            </div>
+            <div id="kpiActive" class="text-2xl sm:text-3xl font-extrabold text-white mt-3 tracking-tight">0</div>
+            <p class="text-xs text-neutral-500 mt-2">Live across 150+ global digital stores</p>
+          </div>
+
+          <!-- Pending Submissions -->
+          <div class="bg-[#141414] border border-[#262626] hover:border-[#e50914]/50 rounded-2xl p-5 transition">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-neutral-400">Pending Submissions</span>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400">Action</span>
+            </div>
+            <div id="kpiPending" class="text-2xl sm:text-3xl font-extrabold text-white mt-3 tracking-tight">0</div>
+            <p class="text-xs text-neutral-500 mt-2">In QA review or awaiting ISRC assignment</p>
+          </div>
+        </section>
+
+        <!-- TAB 1: OVERVIEW & ANALYTICS -->
+        <div id="tab-overview" class="tab-panel space-y-6">
+          <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+            <!-- Monthly Streams Line Chart -->
+            <div class="xl:col-span-2 bg-[#141414] border border-[#262626] rounded-2xl p-5 sm:p-6">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+                <div>
+                  <h3 class="text-base font-bold text-white">Monthly Streams by Platform</h3>
+                  <p class="text-xs text-neutral-400 mt-0.5">Last 6 months across major DSPs (Jul – Dec 2026)</p>
+                </div>
+                <span class="text-xs font-medium text-neutral-400 bg-[#1e1e1e] border border-[#2a2a2a] px-3 py-1 rounded-full">Live Telemetry</span>
+              </div>
+              <div class="relative h-72 w-full">
+                <canvas id="platformChart"></canvas>
+              </div>
+            </div>
+
+            <!-- Genre Breakdown Chart -->
+            <div class="bg-[#141414] border border-[#262626] rounded-2xl p-5 sm:p-6 flex flex-col">
+              <div class="mb-4">
+                <h3 class="text-base font-bold text-white">Genre Breakdown</h3>
+                <p class="text-xs text-neutral-400 mt-0.5">Share of total SMB catalog streams</p>
+              </div>
+              <div class="relative flex-1 min-h-[220px] flex items-center justify-center">
+                <canvas id="genreChart"></canvas>
+              </div>
+              <div class="grid grid-cols-2 gap-2 mt-4 pt-4 border-t border-[#262626] text-xs">
+                <div class="flex items-center justify-between"><span class="flex items-center gap-1.5 text-neutral-300"><span class="w-2.5 h-2.5 rounded-full bg-[#e50914]"></span>Lekompo</span><span class="font-bold">38%</span></div>
+                <div class="flex items-center justify-between"><span class="flex items-center gap-1.5 text-neutral-300"><span class="w-2.5 h-2.5 rounded-full bg-white"></span>SA Hip-Hop</span><span class="font-bold">27%</span></div>
+                <div class="flex items-center justify-between"><span class="flex items-center gap-1.5 text-neutral-300"><span class="w-2.5 h-2.5 rounded-full bg-[#737373]"></span>Amapiano</span><span class="font-bold">22%</span></div>
+                <div class="flex items-center justify-between"><span class="flex items-center gap-1.5 text-neutral-300"><span class="w-2.5 h-2.5 rounded-full bg-[#3f3f46]"></span>Afro-Pop</span><span class="font-bold">13%</span></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Roster Snapshot -->
+          <div class="bg-[#141414] border border-[#262626] rounded-2xl p-5 sm:p-6">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h3 class="text-base font-bold text-white">Top Performing Roster Releases</h3>
+                <p class="text-xs text-neutral-400">Highest velocity tracks in the SMB / TuneSauce catalog</p>
+              </div>
+              <button onclick="switchTab('catalog')" class="text-xs font-semibold text-[#e50914] hover:underline">View Full Catalog →</button>
+            </div>
+            <div id="topReleasesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: CATALOG & RELEASE MANAGER -->
+        <div id="tab-catalog" class="tab-panel hidden space-y-5">
+          <div class="bg-[#141414] border border-[#262626] rounded-2xl p-5">
+            <!-- Toolbar: Search + Filters + Add Button -->
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5">
+              <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1">
+                <div class="relative flex-1 max-w-md">
+                  <svg class="w-4 h-4 text-neutral-500 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                  <input id="catalogSearch" type="text" placeholder="Search title, artist, or distributor..." class="w-full bg-[#0a0a0a] border border-[#262626] focus:border-[#e50914] rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-neutral-500 outline-none transition" />
+                </div>
+                <select id="statusFilter" class="bg-[#0a0a0a] border border-[#262626] focus:border-[#e50914] rounded-xl px-3.5 py-2.5 text-sm text-white outline-none transition">
+                  <option value="All">All Statuses</option>
+                  <option value="Live">Live</option>
+                  <option value="Pending Review">Pending Review</option>
+                  <option value="Scheduled">Scheduled</option>
+                  <option value="Takedown">Takedown</option>
+                </select>
+                <select id="distroFilter" class="bg-[#0a0a0a] border border-[#262626] focus:border-[#e50914] rounded-xl px-3.5 py-2.5 text-sm text-white outline-none transition">
+                  <option value="All">All Distributors</option>
+                  <option value="RouteNote">RouteNote</option>
+                  <option value="Freecords">Freecords</option>
+                  <option value="LANDR">LANDR</option>
+                  <option value="Amuse">Amuse</option>
+                </select>
+              </div>
+              <button onclick="openReleaseModal()" class="bg-[#e50914] hover:bg-[#b20710] text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition shrink-0">
+                + New Release Submission
+              </button>
+            </div>
+
+            <!-- Responsive Table -->
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-[#262626] text-[11px] uppercase tracking-wider text-neutral-400">
+                    <th class="py-3 px-3 font-semibold">Release</th>
+                    <th class="py-3 px-3 font-semibold">Artist</th>
+                    <th class="py-3 px-3 font-semibold">Distributor</th>
+                    <th class="py-3 px-3 font-semibold">ISRC / UPC</th>
+                    <th class="py-3 px-3 font-semibold">Release Date</th>
+                    <th class="py-3 px-3 font-semibold">Status</th>
+                    <th class="py-3 px-3 font-semibold text-right">Streams</th>
+                  </tr>
+                </thead>
+                <tbody id="catalogTableBody" class="divide-y divide-[#202020] text-sm">
+                  <!-- Populated by JS -->
+                </tbody>
+              </table>
+            </div>
+            <div id="catalogEmptyState" class="hidden py-10 text-center text-neutral-400 text-sm">
+              No releases match your current search or filter criteria.
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: ROYALTY SPLITS & PAYOUTS -->
+        <div id="tab-royalties" class="tab-panel hidden space-y-6">
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Payout Readiness Card -->
+            <div class="bg-[#141414] border border-[#262626] rounded-2xl p-6 flex flex-col justify-between">
+              <div>
+                <span class="text-xs font-semibold uppercase tracking-wider text-neutral-400">Available for Payout</span>
+                <div id="payoutAvailable" class="text-3xl font-extrabold text-white mt-2">R 84,320.00</div>
+                <p class="text-xs text-neutral-400 mt-2">Threshold met for monthly EFT / PayPal disbursement.</p>
+                <div class="mt-5 space-y-3 border-t border-[#262626] pt-4 text-xs">
+                  <div class="flex justify-between"><span class="text-neutral-400">Next Payout Window</span><span class="font-semibold text-white">28 Dec 2026</span></div>
+                  <div class="flex justify-between"><span class="text-neutral-400">CAPASSO Mechanicals</span><span class="font-semibold text-emerald-400">Verified & Active</span></div>
+                  <div class="flex justify-between"><span class="text-neutral-400">Songtrust Publishing</span><span class="font-semibold text-emerald-400">Registered (100%)</span></div>
+                </div>
+              </div>
+              <button onclick="showToast('Payout request queued for SMB Finance review!')" class="mt-6 w-full bg-[#e50914] hover:bg-[#b20710] text-white text-xs font-bold py-3 rounded-xl transition">
+                Request Batch Payout
+              </button>
+            </div>
+
+            <!-- Distributor Revenue Breakdown -->
+            <div class="lg:col-span-2 bg-[#141414] border border-[#262626] rounded-2xl p-6">
+              <h3 class="text-base font-bold text-white mb-1">Distributor Revenue Breakdown</h3>
+              <p class="text-xs text-neutral-400 mb-5">Estimated earnings across connected distribution partners</p>
+              <div id="distributorBreakdown" class="space-y-4">
+                <!-- Populated by JS -->
+              </div>
+            </div>
+          </div>
+
+          <!-- Contributor Splits per Track -->
+          <div class="bg-[#141414] border border-[#262626] rounded-2xl p-6">
+            <h3 class="text-base font-bold text-white mb-1">Contributor Splits per Track</h3>
+            <p class="text-xs text-neutral-400 mb-4">Automated master & publishing split sheet registry</p>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr class="border-b border-[#262626] text-[11px] uppercase tracking-wider text-neutral-400">
+                    <th class="py-3 px-3">Track Title</th>
+                    <th class="py-3 px-3">Primary Artist</th>
+                    <th class="py-3 px-3">Contributors & Splits</th>
+                    <th class="py-3 px-3">Publishing Status</th>
+                    <th class="py-3 px-3 text-right">Est. Share</th>
+                  </tr>
+                </thead>
+                <tbody id="splitsTableBody" class="divide-y divide-[#202020]">
+                  <!-- Populated by JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 4: STORE DELIVERY & PROMO TRACKER -->
+        <div id="tab-delivery" class="tab-panel hidden space-y-6">
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- DSP Store Delivery -->
+            <div class="bg-[#141414] border border-[#262626] rounded-2xl p-6">
+              <h3 class="text-base font-bold text-white mb-1">DSP Store Delivery Status</h3>
+              <p class="text-xs text-neutral-400 mb-5">Live ingestion monitor across major streaming stores</p>
+              <div id="dspStatusList" class="space-y-3">
+                <!-- Populated by JS -->
+              </div>
+            </div>
+
+            <!-- SMB Editorial, Playlist Pitching & SABC Radio -->
+            <div class="bg-[#141414] border border-[#262626] rounded-2xl p-6">
+              <h3 class="text-base font-bold text-white mb-1">Promo, Editorial & Radio Tracking</h3>
+              <p class="text-xs text-neutral-400 mb-5">SMB blog features, playlist pitching & SABC radio submissions</p>
+              <div id="promoTrackerList" class="space-y-3">
+                <!-- Populated by JS -->
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </main>
+
+      <!-- 6. FOOTER / CONTACT BAR -->
+      <footer class="border-t border-[#262626] bg-[#0e0e0e] px-4 sm:px-6 lg:px-8 py-4 mt-auto">
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-neutral-400">
+          <div class="flex items-center gap-2">
+            <span class="text-[#e50914] font-black text-base leading-none">∞</span>
+            <span class="font-semibold text-white">Saucy Music Blog (SMB)</span>
+            <span>• Music Distribution & Label Hub</span>
+          </div>
+          <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
+            <a href="mailto:saucymusicblog@gmail.com" class="hover:text-white transition">saucymusicblog@gmail.com</a>
+            <span class="text-neutral-600">|</span>
+            <a href="https://wa.me/27839920379" target="_blank" rel="noopener noreferrer" class="hover:text-emerald-400 transition">WhatsApp +27839920379</a>
+            <span class="text-neutral-600">|</span>
+            <span class="text-[#e50914] font-medium">@SaucyMusicBlog</span>
+          </div>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <!-- NEW RELEASE SUBMISSION MODAL -->
+  <div id="releaseModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+    <div class="bg-[#141414] border border-[#262626] rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 border-b border-[#262626] flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-white">New Release Submission</h3>
+          <p class="text-xs text-neutral-400">Submit a track or EP directly into the SMB Catalog</p>
+        </div>
+        <button onclick="closeReleaseModal()" class="text-neutral-400 hover:text-white text-xl leading-none px-2 py-1">×</button>
+      </div>
+      <form id="releaseForm" onsubmit="handleAddRelease(event)" class="p-6 space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-neutral-300 mb-1.5">Release Title *</label>
+            <input id="inputTitle" required type="text" placeholder="e.g. Polokwane Nights" class="w-full bg-[#0a0a0a] border border-[#262626] focus:border-[#e50914] rounded-xl px-3.5 py-2.5 text-sm text-white outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-neutral-300 mb-1.5">Artist *</label>
+            <input id="inputArtist" required type="text" placeholder="e.g. Shikoko" class="w-full bg-[#0a0a0a] border border-[#262626] focus:border-[#e50914] rounded-xl px-3.5 py-2.5 text-sm text-white outline-none" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-neutral-300 mb-1.5">Distributor *</label>
+            <select id="inputDistro" class="w-full bg-[#0a0a0a] border border-[#262626] focus:border-[#e50914] rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
+              <option value="RouteNote">RouteNote</option>
+              <option value="Freecords">Freecords</option>
+              <option value="LANDR">LANDR</option>
+              <option value="Amuse">Amuse</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-neutral-300 mb-1.5">Release Date *</label>
+            <input id="inputDate" required type="date" value="2026-12-28" class="w-full bg-[#0a0a0a] border border-[#262626] focus:border-[#e50914] rounded-xl px-3.5 py-2.5 text-sm text-white outline-none" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-neutral-300 mb-1.5">Status</label>
+            <select id="inputStatus" class="w-full bg-[#0a0a0a] border border-[#262626] focus:border-[#e50914] rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
+              <option value="Pending Review">Pending Review</option>
+              <option value="Scheduled">Scheduled</option>
+              <option value="Live">Live</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-neutral-300 mb-1.5">ISRC / UPC Status</label>
+            <select id="inputIsrc" class="w-full bg-[#0a0a0a] border border-[#262626] focus:border-[#e50914] rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
+              <option value="Assigned">Assigned</option>
+              <option value="Pending Auto-Gen">Pending Auto-Gen</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex items-center justify-end gap-3 pt-3 border-t border-[#262626]">
+          <button type="button" onclick="closeReleaseModal()" class="px-4 py-2.5 rounded-xl text-xs font-semibold text-neutral-300 hover:text-white hover:bg-[#202020] transition">Cancel</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl text-xs font-bold bg-[#e50914] hover:bg-[#b20710] text-white transition">Add to Catalog</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-[#1a1a1a] border border-[#e50914] text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-2xl"></div>
+
+  <script>
+    // Exchange rate constant for ZAR/USD toggle
+    const ZAR_PER_USD = 18.2;
+    let currentCurrency = 'ZAR';
+    const BASE_ROYALTIES_ZAR = 248650;
+    const BASE_PAYOUT_ZAR = 84320;
+
+    // Initial SMB / TuneSauce Roster Catalog Data
+    const releases = [
+      { id: 1, title: 'Limpopo Anthem', artist: 'Shikoko', distro: 'RouteNote', isrc: 'Assigned', date: '2026-10-14', status: 'Live', streams: 1245800, color: '#e50914' },
+      { id: 2, title: 'Midnight in Seshego', artist: 'Oktoba 29th', distro: 'LANDR', isrc: 'Assigned', date: '2026-11-02', status: 'Live', streams: 984200, color: '#b91c1c' },
+      { id: 3, title: 'Street Testimony', artist: 'Mo kay SA', distro: 'Amuse', isrc: 'Assigned', date: '2026-11-19', status: 'Live', streams: 762100, color: '#991b1b' },
+      { id: 4, title: 'London to Polokwane', artist: 'Mash London', distro: 'Freecords', isrc: 'Assigned', date: '2026-12-01', status: 'Live', streams: 618450, color: '#dc2626' },
+      { id: 5, title: 'Lekompo Wave Vol. 2', artist: 'Shikoko', distro: 'RouteNote', isrc: 'Pending Auto-Gen', date: '2026-12-27', status: 'Scheduled', streams: 0, color: '#7f1d1d' },
+      { id: 6, title: 'No Sleep (Freestyle)', artist: 'Oktoba 29th', distro: 'Freecords', isrc: 'Pending Auto-Gen', date: '2026-12-22', status: 'Pending Review', streams: 0, color: '#525252' },
+      { id: 7, title: 'Amapiano Sunset', artist: 'Mo kay SA', distro: 'LANDR', isrc: 'Assigned', date: '2026-08-11', status: 'Takedown', streams: 312900, color: '#27272a' }
+    ];
+
+    const distributorData = [
+      { name: 'RouteNote', share: 42, zar: 104433, tracks: 14 },
+      { name: 'LANDR', share: 28, zar: 69622, tracks: 9 },
+      { name: 'Amuse', share: 19, zar: 47243.5, tracks: 7 },
+      { name: 'Freecords', share: 11, zar: 27351.5, tracks: 5 }
+    ];
+
+    const splitSheets = [
+      { track: 'Limpopo Anthem', artist: 'Shikoko', splits: 'Shikoko (70%), SMB Label (20%), Producer K (10%)', pub: 'CAPASSO + Songtrust', zar: 68200 },
+      { track: 'Midnight in Seshego', artist: 'Oktoba 29th', splits: 'Oktoba 29th (65%), SMB Label (25%), Mix by Dee (10%)', pub: 'CAPASSO Registered', zar: 51400 },
+      { track: 'Street Testimony', artist: 'Mo kay SA', splits: 'Mo kay SA (75%), SMB Label (25%)', pub: 'Songtrust Active', zar: 41850 },
+      { track: 'London to Polokwane', artist: 'Mash London', splits: 'Mash London (60%), Shikoko (20%), SMB (20%)', pub: 'Pending Split Verify', zar: 32900 }
+    ];
+
+    const dspStatuses = [
+      { name: 'Spotify', status: 'Delivered', liveCount: 31, latency: '2 hrs' },
+      { name: 'Apple Music', status: 'Delivered', liveCount: 31, latency: '4 hrs' },
+      { name: 'YouTube Music', status: 'Delivered', liveCount: 30, latency: '3 hrs' },
+      { name: 'Deezer', status: 'Delivered', liveCount: 29, latency: '6 hrs' },
+      { name: 'Tidal', status: 'Syncing', liveCount: 27, latency: '12 hrs' }
+    ];
+
+    const promoTracker = [
+      { title: 'SMB Editorial Feature — "Top 10 Lekompo Tracks"', channel: 'Saucy Music Blog', status: 'Published' },
+      { title: 'Spotify Editorial Pitch: African Heat', channel: 'Spotify for Artists', status: 'Submitted' },
+      { title: 'Thobela FM & Capricorn FM Airplay Pack', channel: 'SABC Radio Submission', status: 'In Review' },
+      { title: 'Apple Music Amapiano Essentials Pitch', channel: 'Apple Music for Artists', status: 'Shortlisted' }
+    ];
+
+    // Formatting helpers
+    function formatMoney(zarAmount) {
+      if (currentCurrency === 'ZAR') {
+        return 'R ' + zarAmount.toLocaleString('en-ZA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      } else {
+        const usd = zarAmount / ZAR_PER_USD;
+        return '$ ' + usd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+    }
+
+    function getStatusBadge(status) {
+      switch (status) {
+        case 'Live': return 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30';
+        case 'Pending Review': return 'bg-amber-500/15 text-amber-400 border-amber-500/30';
+        case 'Scheduled': return 'bg-blue-500/15 text-blue-400 border-blue-500/30';
+        case 'Takedown': return 'bg-red-500/15 text-red-400 border-red-500/30';
+        default: return 'bg-neutral-500/15 text-neutral-300 border-neutral-500/30';
+      }
+    }
+
+    // Currency Switch
+    function setCurrency(curr) {
+      currentCurrency = curr;
+      const btnZAR = document.getElementById('btnZAR');
+      const btnUSD = document.getElementById('btnUSD');
+      if (curr === 'ZAR') {
+        btnZAR.className = 'px-3 py-1.5 text-xs font-bold rounded-lg bg-[#e50914] text-white transition';
+        btnUSD.className = 'px-3 py-1.5 text-xs font-bold rounded-lg text-neutral-400 hover:text-white transition';
+      } else {
+        btnUSD.className = 'px-3 py-1.5 text-xs font-bold rounded-lg bg-[#e50914] text-white transition';
+        btnZAR.className = 'px-3 py-1.5 text-xs font-bold rounded-lg text-neutral-400 hover:text-white transition';
+      }
+      document.getElementById('kpiCurrencyBadge').textContent = curr;
+      document.getElementById('kpiRoyalties').textContent = formatMoney(BASE_ROYALTIES_ZAR);
+      document.getElementById('payoutAvailable').textContent = formatMoney(BASE_PAYOUT_ZAR);
+      renderRoyalties();
+    }
+
+    // Tab Switching
+    const pageTitles = {
+      overview: 'Label Overview & Analytics',
+      catalog: 'Catalog & Release Manager',
+      royalties: 'Royalty Splits & Payouts',
+      delivery: 'Store Delivery & Promo Tracker'
+    };
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById('tab-' + tabId).classList.remove('hidden');
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tabId);
+      });
+      document.getElementById('pageTitle').textContent = pageTitles[tabId];
+    }
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    // Update KPI counters dynamically
+    function updateKPIs() {
+      const liveCount = releases.filter(r => r.status === 'Live').length;
+      const pendingCount = releases.filter(r => r.status === 'Pending Review').length;
+      const totalStreams = releases.reduce((acc, r) => acc + r.streams, 968960);
+      document.getElementById('kpiStreams').textContent = totalStreams.toLocaleString();
+      document.getElementById('kpiActive').textContent = liveCount;
+      document.getElementById('kpiPending').textContent = pendingCount;
+    }
+
+    // Render Top Releases on Overview
+    function renderTopReleases() {
+      const grid = document.getElementById('topReleasesGrid');
+      const top4 = [...releases].sort((a, b) => b.streams - a.streams).slice(0, 4);
+      grid.innerHTML = top4.map(r => `
+        <div class="bg-[#0a0a0a] border border-[#262626] rounded-xl p-4 flex items-center gap-3.5 hover:border-[#e50914]/50 transition">
+          <div class="w-12 h-12 rounded-lg shrink-0 flex items-center justify-center font-black text-white text-sm" style="background: linear-gradient(135deg, ${r.color}, #141414);">
+            ∞
+          </div>
+          <div class="min-w-0 flex-1">
+            <h4 class="text-sm font-bold text-white truncate">${r.title}</h4>
+            <p class="text-xs text-neutral-400 truncate">${r.artist} • ${r.distro}</p>
+            <p class="text-xs font-semibold text-[#e50914] mt-1">${r.streams.toLocaleString()} streams</p>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // Render Catalog Table with Search & Filters
+    function renderCatalog() {
+      const query = document.getElementById('catalogSearch').value.toLowerCase();
+      const status = document.getElementById('statusFilter').value;
+      const distro = document.getElementById('distroFilter').value;
+
+      const filtered = releases.filter(r => {
+        const matchesQuery = r.title.toLowerCase().includes(query) ||
+                             r.artist.toLowerCase().includes(query) ||
+                             r.distro.toLowerCase().includes(query);
+        const matchesStatus = status === 'All' || r.status === status;
+        const matchesDistro = distro === 'All' || r.distro === distro;
+        return matchesQuery && matchesStatus && matchesDistro;
+      });
+
+      const tbody = document.getElementById('catalogTableBody');
+      const empty = document.getElementById('catalogEmptyState');
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+
+      tbody.innerHTML = filtered.map(r => `
+        <tr class="hover:bg-[#1a1a1a]/70 transition">
+          <td class="py-3.5 px-3">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-lg shrink-0 flex items-center justify-center text-xs font-black text-white border border-white/10" style="background: linear-gradient(135deg, ${r.color}, #0a0a0a);">∞</div>
+              <span class="font-semibold text-white whitespace-nowrap">${r.title}</span>
+            </div>
+          </td>
+          <td class="py-3.5 px-3 text-neutral-300 whitespace-nowrap">${r.artist}</td>
+          <td class="py-3.5 px-3 text-neutral-300 whitespace-nowrap">${r.distro}</td>
+          <td class="py-3.5 px-3 text-xs text-neutral-400 whitespace-nowrap">${r.isrc}</td>
+          <td class="py-3.5 px-3 text-neutral-400 whitespace-nowrap">${r.date}</td>
+          <td class="py-3.5 px-3 whitespace-nowrap">
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${getStatusBadge(r.status)}">
+              ${r.status}
+            </span>
+          </td>
+          <td class="py-3.5 px-3 text-right font-semibold text-white whitespace-nowrap">${r.streams.toLocaleString()}</td>
+        </tr>
+      `).join('');
+    }
+
+    document.getElementById('catalogSearch').addEventListener('input', renderCatalog);
+    document.getElementById('statusFilter').addEventListener('change', renderCatalog);
+    document.getElementById('distroFilter').addEventListener('change', renderCatalog);
+
+    // Render Royalties Tab
+    function renderRoyalties() {
+      const distContainer = document.getElementById('distributorBreakdown');
+      distContainer.innerHTML = distributorData.map(d => `
+        <div>
+          <div class="flex items-center justify-between text-xs mb-1.5">
+            <span class="font-bold text-white">${d.name} <span class="text-neutral-500 font-normal">(${d.tracks} releases)</span></span>
+            <span class="font-semibold text-white">${formatMoney(d.zar)} <span class="text-[#e50914] ml-1">${d.share}%</span></span>
+          </div>
+          <div class="w-full h-2.5 bg-[#0a0a0a] rounded-full overflow-hidden border border-[#262626]">
+            <div class="h-full bg-[#e50914] rounded-full" style="width: ${d.share}%"></div>
+          </div>
+        </div>
+      `).join('');
+
+      const splitsBody = document.getElementById('splitsTableBody');
+      splitsBody.innerHTML = splitSheets.map(s => `
+        <tr class="hover:bg-[#1a1a1a]/60 transition">
+          <td class="py-3.5 px-3 font-semibold text-white whitespace-nowrap">${s.track}</td>
+          <td class="py-3.5 px-3 text-neutral-300 whitespace-nowrap">${s.artist}</td>
+          <td class="py-3.5 px-3 text-xs text-neutral-400">${s.splits}</td>
+          <td class="py-3.5 px-3 whitespace-nowrap">
+            <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400">${s.pub}</span>
+          </td>
+          <td class="py-3.5 px-3 text-right font-bold text-white whitespace-nowrap">${formatMoney(s.zar)}</td>
+        </tr>
+      `).join('');
+    }
+
+    // Render Delivery & Promo Tab
+    function renderDelivery() {
+      document.getElementById('dspStatusList').innerHTML = dspStatuses.map(dsp => `
+        <div class="flex items-center justify-between bg-[#0a0a0a] border border-[#262626] rounded-xl p-3.5">
+          <div>
+            <div class="text-sm font-bold text-white">${dsp.name}</div>
+            <div class="text-xs text-neutral-500">${dsp.liveCount} releases live • Avg sync: ${dsp.latency}</div>
+          </div>
+          <span class="text-[11px] font-bold px-2.5 py-1 rounded-full ${dsp.status === 'Delivered' ? 'bg-emerald-500/15 text-emerald-400' : 'bg-amber-500/15 text-amber-400'}">${dsp.status}</span>
+        </div>
+      `).join('');
+
+      document.getElementById('promoTrackerList').innerHTML = promoTracker.map(p => `
+        <div class="flex items-center justify-between gap-3 bg-[#0a0a0a] border border-[#262626] rounded-xl p-3.5">
+          <div>
+            <div class="text-sm font-semibold text-white">${p.title}</div>
+            <div class="text-xs text-neutral-500">${p.channel}</div>
+          </div>
+          <span class="shrink-0 text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#e50914]/15 text-[#e50914]">${p.status}</span>
+        </div>
+      `).join('');
+    }
+
+    // Modal Controls
+    function openReleaseModal() {
+      const m = document.getElementById('releaseModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeReleaseModal() {
+      const m = document.getElementById('releaseModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function handleAddRelease(e) {
+      e.preventDefault();
+      const newEntry = {
+        id: Date.now(),
+        title: document.getElementById('inputTitle').value.trim(),
+        artist: document.getElementById('inputArtist').value.trim(),
+        distro: document.getElementById('inputDistro').value,
+        isrc: document.getElementById('inputIsrc').value,
+        date: document.getElementById('inputDate').value,
+        status: document.getElementById('inputStatus').value,
+        streams: 0,
+        color: '#e50914'
+      };
+      releases.unshift(newEntry);
+      document.getElementById('releaseForm').reset();
+      closeReleaseModal();
+      updateKPIs();
+      renderCatalog();
+      renderTopReleases();
+      switchTab('catalog');
+      showToast(`"${newEntry.title}" added to SMB Catalog!`);
+    }
+
+    // Toast notification helper
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('hidden');
+      setTimeout(() => toast.classList.add('hidden'), 3200);
+    }
+
+    // Initialize Charts with Chart.js
+    function initCharts() {
+      const ctxPlatform = document.getElementById('platformChart').getContext('2d');
+      new Chart(ctxPlatform, {
+        type: 'line',
+        data: {
+          labels: ['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+          datasets: [
+            { label: 'Spotify', data: [210000, 260000, 310000, 390000, 440000, 520000], borderColor: '#e50914', backgroundColor: 'rgba(229,9,20,0.12)', tension: 0.4, fill: true, borderWidth: 2.5 },
+            { label: 'Apple Music', data: [120000, 145000, 175000, 210000, 240000, 290000], borderColor: '#ffffff', backgroundColor: 'transparent', tension: 0.4, borderWidth: 2 },
+            { label: 'TikTok', data: [180000, 210000, 290000, 320000, 410000, 480000], borderColor: '#a3a3a3', backgroundColor: 'transparent', tension: 0.4, borderDash: [4, 4], borderWidth: 2 },
+            { label: 'YouTube Music', data: [95000, 110000, 130000, 155000, 185000, 220000], borderColor: '#525252', backgroundColor: 'transparent', tension: 0.4, borderWidth: 1.8 },
+            { label: 'Boomplay', data: [45000, 58000, 72000, 90000, 115000, 145000], borderColor: '#7f1d1d', backgroundColor: 'transparent', tension: 0.4, borderWidth: 1.8 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { labels: { color: '#a3a3a3', font: { family: 'Inter', size: 11 } } }
+          },
+          scales: {
+            x: { grid: { color: '#1f1f1f' }, ticks: { color: '#a3a3a3' } },
+            y: { grid: { color: '#1f1f1f' }, ticks: { color: '#a3a3a3' } }
+          }
+        }
+      });
+
+      const ctxGenre = document.getElementById('genreChart').getContext('2d');
+      new Chart(ctxGenre, {
+        type: 'doughnut',
+        data: {
+          labels: ['Lekompo', 'SA Hip-Hop', 'Amapiano', 'Afro-Pop'],
+          datasets: [{
+            data: [38, 27, 22, 13],
+            backgroundColor: ['#e50914', '#ffffff', '#737373', '#3f3f46'],
+            borderColor: '#141414',
+            borderWidth: 3
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '68%',
+          plugins: {
+            legend: { display: false }
+          }
+        }
+      });
+    }
+
+    // Boot App
+    window.addEventListener('DOMContentLoaded', () => {
+      updateKPIs();
+      renderTopReleases();
+      renderCatalog();
+      renderRoyalties();
+      renderDelivery();
+      initCharts();
+    });
+  </script>
+</body>
+</html>
